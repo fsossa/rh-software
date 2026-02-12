@@ -12,3 +12,4 @@ frontend/.angular/
 *.iml
 .DS_Store
 Thumbs.db
+frontend/.angular/

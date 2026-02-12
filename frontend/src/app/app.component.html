@@ -1,61 +1,107 @@
 <div class="container">
-  <div class="card">
-    <h1>Prototype RH - Maison & Services</h1>
-    <p>Gestion simple des collaborateurs terrain</p>
-
-    <h3>Ajouter un collaborateur</h3>
-    <form class="form-grid" [formGroup]="form" (ngSubmit)="submit()">
-      <input placeholder="Nom" formControlName="nom" />
-      <input placeholder="Prenom" formControlName="prenom" />
-      <input placeholder="Email" formControlName="email" />
-      <input placeholder="Telephone" formControlName="telephone" />
-
-      <select formControlName="service">
-        <option value="NETTOYAGE">Nettoyage</option>
-        <option value="JARDINAGE">Jardinage</option>
-        <option value="BRICOLAGE">Bricolage</option>
-      </select>
-
-      <select formControlName="typeContrat">
-        <option value="CDI">CDI</option>
-        <option value="CDD">CDD</option>
-        <option value="INTERIM">Interim</option>
-      </select>
-
-      <input type="date" formControlName="dateEmbauche" />
-
-      <select formControlName="actif">
-        <option [ngValue]="true">Actif</option>
-        <option [ngValue]="false">Inactif</option>
-      </select>
-
-      <button type="submit" class="primary">Ajouter</button>
+  <div class="card" *ngIf="!isAuthenticated()">
+    <h1>Connexion RH</h1>
+    <p>Acces reserve au service RH</p>
+    <form class="form-grid" [formGroup]="loginForm" (ngSubmit)="login()">
+      <input placeholder="Username" formControlName="username" />
+      <input placeholder="Password" type="password" formControlName="password" />
+      <button type="submit" class="primary">Se connecter</button>
     </form>
+    <p class="error" *ngIf="errorMessage">{{ errorMessage }}</p>
+    <p class="hint">Compte demo: rhadmin / rhadmin123</p>
+  </div>
 
-    <h3 style="margin-top: 24px;">Liste des collaborateurs</h3>
-    <table>
-      <thead>
-        <tr>
-          <th>Nom</th>
-          <th>Email</th>
-          <th>Service</th>
-          <th>Contrat</th>
-          <th>Actif</th>
-          <th>Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let c of collaborateurs">
-          <td>{{ c.prenom }} {{ c.nom }}</td>
-          <td>{{ c.email }}</td>
-          <td>{{ c.service }}</td>
-          <td>{{ c.typeContrat }}</td>
-          <td>{{ c.actif ? 'Oui' : 'Non' }}</td>
-          <td>
-            <button class="danger" (click)="delete(c.id)">Supprimer</button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+  <div class="card" *ngIf="isAuthenticated()">
+    <div class="topbar">
+      <div><h1>Dashboard RH</h1><p>{{ username }} - {{ role }}</p></div>
+      <button class="danger" (click)="logout()">Se deconnecter</button>
+    </div>
+
+    <div class="tabs">
+      <button (click)="selectTab('dashboard')">Dashboard</button>
+      <button (click)="selectTab('collaborateurs')">Collaborateurs</button>
+      <button (click)="selectTab('contrats')">Contrats</button>
+      <button (click)="selectTab('absences')">Absences/Conges</button>
+      <button (click)="selectTab('planning')">Planning</button>
+      <button (click)="selectTab('paie')">Paie</button>
+    </div>
+
+    <div *ngIf="activeTab === 'dashboard' && dashboard" class="stats-grid">
+      <div class="stat"><h3>Total collaborateurs</h3><p>{{ dashboard.totalCollaborateurs }}</p></div>
+      <div class="stat"><h3>Collaborateurs actifs</h3><p>{{ dashboard.collaborateursActifs }}</p></div>
+      <div class="stat"><h3>Absences en attente</h3><p>{{ dashboard.absencesEnAttente }}</p></div>
+      <div class="stat"><h3>Interventions semaine</h3><p>{{ dashboard.interventionsSemaine }}</p></div>
+      <div class="stat"><h3>Masse salariale</h3><p>{{ dashboard.masseSalariale | number:'1.0-2' }} EUR</p></div>
+    </div>
+
+    <div *ngIf="activeTab === 'collaborateurs'">
+      <h2>Collaborateurs</h2>
+      <form class="form-grid" [formGroup]="collaborateurForm" (ngSubmit)="addCollaborateur()">
+        <input placeholder="Nom" formControlName="nom" /><input placeholder="Prenom" formControlName="prenom" />
+        <input placeholder="Email" formControlName="email" /><input placeholder="Telephone" formControlName="telephone" />
+        <select formControlName="service"><option value="NETTOYAGE">Nettoyage</option><option value="JARDINAGE">Jardinage</option><option value="BRICOLAGE">Bricolage</option></select>
+        <select formControlName="typeContrat"><option value="CDI">CDI</option><option value="CDD">CDD</option><option value="INTERIM">Interim</option></select>
+        <input type="date" formControlName="dateEmbauche" />
+        <select formControlName="actif"><option [ngValue]="true">Actif</option><option [ngValue]="false">Inactif</option></select>
+        <button class="primary" type="submit">Ajouter</button>
+      </form>
+      <table><thead><tr><th>Nom</th><th>Service</th><th>Contrat</th><th>Action</th></tr></thead><tbody>
+      <tr *ngFor="let c of collaborateurs"><td>{{ c.prenom }} {{ c.nom }}</td><td>{{ c.service }}</td><td>{{ c.typeContrat }}</td><td><button class="danger" (click)="deleteCollaborateur(c.id)">Supprimer</button></td></tr>
+      </tbody></table>
+    </div>
+
+    <div *ngIf="activeTab === 'contrats'">
+      <h2>Contrats</h2>
+      <form class="form-grid" [formGroup]="contratForm" (ngSubmit)="addContrat()">
+        <input type="number" placeholder="Collaborateur ID" formControlName="collaborateurId" />
+        <select formControlName="typeContrat"><option value="CDI">CDI</option><option value="CDD">CDD</option><option value="INTERIM">Interim</option></select>
+        <input type="number" placeholder="Salaire mensuel" formControlName="salaireMensuel" />
+        <input type="date" formControlName="dateDebut" /><input type="date" formControlName="dateFin" />
+        <button type="submit" class="primary">Ajouter</button>
+      </form>
+      <table><thead><tr><th>ID</th><th>Collaborateur</th><th>Salaire</th><th>Action</th></tr></thead><tbody>
+      <tr *ngFor="let item of contrats"><td>{{ item.id }}</td><td>{{ item.collaborateur?.prenom }} {{ item.collaborateur?.nom }}</td><td>{{ item.salaireMensuel }}</td><td><button class="danger" (click)="deleteContrat(item.id)">Supprimer</button></td></tr>
+      </tbody></table>
+    </div>
+
+    <div *ngIf="activeTab === 'absences'">
+      <h2>Absences / Conges</h2>
+      <form class="form-grid" [formGroup]="absenceForm" (ngSubmit)="addAbsence()">
+        <input type="number" placeholder="Collaborateur ID" formControlName="collaborateurId" />
+        <select formControlName="type"><option value="CONGE_PAYE">Conge paye</option><option value="RTT">RTT</option><option value="MALADIE">Maladie</option></select>
+        <select formControlName="status"><option value="EN_ATTENTE">En attente</option><option value="VALIDE">Valide</option><option value="REFUSE">Refuse</option></select>
+        <input type="date" formControlName="dateDebut" /><input type="date" formControlName="dateFin" />
+        <input placeholder="Commentaire" formControlName="commentaire" /><button class="primary" type="submit">Ajouter</button>
+      </form>
+      <table><thead><tr><th>ID</th><th>Collaborateur</th><th>Type</th><th>Status</th><th>Action</th></tr></thead><tbody>
+      <tr *ngFor="let item of absences"><td>{{ item.id }}</td><td>{{ item.collaborateur?.prenom }} {{ item.collaborateur?.nom }}</td><td>{{ item.type }}</td><td>{{ item.status }}</td><td><button class="danger" (click)="deleteAbsence(item.id)">Supprimer</button></td></tr>
+      </tbody></table>
+    </div>
+
+    <div *ngIf="activeTab === 'planning'">
+      <h2>Planning</h2>
+      <form class="form-grid" [formGroup]="planningForm" (ngSubmit)="addPlanning()">
+        <input type="number" placeholder="Collaborateur ID" formControlName="collaborateurId" />
+        <input type="date" formControlName="dateIntervention" />
+        <input type="time" formControlName="heureDebut" /><input type="time" formControlName="heureFin" />
+        <input placeholder="Mission" formControlName="mission" /><input placeholder="Lieu" formControlName="lieu" />
+        <button class="primary" type="submit">Ajouter</button>
+      </form>
+      <table><thead><tr><th>ID</th><th>Collaborateur</th><th>Date</th><th>Mission</th><th>Action</th></tr></thead><tbody>
+      <tr *ngFor="let item of plannings"><td>{{ item.id }}</td><td>{{ item.collaborateur?.prenom }} {{ item.collaborateur?.nom }}</td><td>{{ item.dateIntervention }}</td><td>{{ item.mission }}</td><td><button class="danger" (click)="deletePlanning(item.id)">Supprimer</button></td></tr>
+      </tbody></table>
+    </div>
+
+    <div *ngIf="activeTab === 'paie'">
+      <h2>Paie simplifiee</h2>
+      <form class="form-grid" [formGroup]="paieForm" (ngSubmit)="addPaie()">
+        <input type="number" placeholder="Collaborateur ID" formControlName="collaborateurId" /><input placeholder="Mois (YYYY-MM)" formControlName="mois" />
+        <input type="number" placeholder="Salaire base" formControlName="salaireBase" /><input type="number" placeholder="Primes" formControlName="primes" />
+        <input type="number" placeholder="Retenues" formControlName="retenues" /><button class="primary" type="submit">Ajouter</button>
+      </form>
+      <table><thead><tr><th>ID</th><th>Collaborateur</th><th>Mois</th><th>Net a payer</th><th>Action</th></tr></thead><tbody>
+      <tr *ngFor="let item of paies"><td>{{ item.id }}</td><td>{{ item.collaborateur?.prenom }} {{ item.collaborateur?.nom }}</td><td>{{ item.mois }}</td><td>{{ item.netAPayer }}</td><td><button class="danger" (click)="deletePaie(item.id)">Supprimer</button></td></tr>
+      </tbody></table>
+    </div>
   </div>
 </div>
