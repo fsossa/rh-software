@@ -1,0 +1,61 @@
+<div class="container">
+  <div class="card">
+    <h1>Prototype RH - Maison & Services</h1>
+    <p>Gestion simple des collaborateurs terrain</p>
+
+    <h3>Ajouter un collaborateur</h3>
+    <form class="form-grid" [formGroup]="form" (ngSubmit)="submit()">
+      <input placeholder="Nom" formControlName="nom" />
+      <input placeholder="Prenom" formControlName="prenom" />
+      <input placeholder="Email" formControlName="email" />
+      <input placeholder="Telephone" formControlName="telephone" />
+
+      <select formControlName="service">
+        <option value="NETTOYAGE">Nettoyage</option>
+        <option value="JARDINAGE">Jardinage</option>
+        <option value="BRICOLAGE">Bricolage</option>
+      </select>
+
+      <select formControlName="typeContrat">
+        <option value="CDI">CDI</option>
+        <option value="CDD">CDD</option>
+        <option value="INTERIM">Interim</option>
+      </select>
+
+      <input type="date" formControlName="dateEmbauche" />
+
+      <select formControlName="actif">
+        <option [ngValue]="true">Actif</option>
+        <option [ngValue]="false">Inactif</option>
+      </select>
+
+      <button type="submit" class="primary">Ajouter</button>
+    </form>
+
+    <h3 style="margin-top: 24px;">Liste des collaborateurs</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>Nom</th>
+          <th>Email</th>
+          <th>Service</th>
+          <th>Contrat</th>
+          <th>Actif</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let c of collaborateurs">
+          <td>{{ c.prenom }} {{ c.nom }}</td>
+          <td>{{ c.email }}</td>
+          <td>{{ c.service }}</td>
+          <td>{{ c.typeContrat }}</td>
+          <td>{{ c.actif ? 'Oui' : 'Non' }}</td>
+          <td>
+            <button class="danger" (click)="delete(c.id)">Supprimer</button>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
