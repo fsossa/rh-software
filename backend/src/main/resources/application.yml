@@ -9,7 +9,10 @@ spring:
     properties:
       hibernate:
         format_sql: true
-    show-sql: true
-
+    show-sql: false
 server:
   port: 8080
+app:
+  jwt:
+    secret: ${JWT_SECRET:8f3ed80af93b43db9d89e23e96f66f296ae70f312f5a644476cd7f390dbf6ef8}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
